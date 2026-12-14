@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AEGIS · 研究设施试玩</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#07121b;color:#dfe9ec;font:15px system-ui,sans-serif}
+    main{max-width:1440px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    h1{font-size:22px;letter-spacing:.08em;color:#e7c17a}button{background:#1d3b49;color:#fff;border:1px solid #547581;border-radius:4px;padding:10px 20px;cursor:pointer}
+    button:disabled{opacity:.5;cursor:default}#frame{position:relative;background:#02080c;aspect-ratio:16/9;border:1px solid #25424e}
+    canvas{width:100%;height:100%;display:block;outline:none}#cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;background:#07131eef}
+    #cover p{max-width:600px;line-height:1.8}progress{width:min(400px,90%);height:12px;accent-color:#56c5d4}
+    #status{white-space:pre-wrap}footer{line-height:1.9;color:#93aab6;margin-top:14px}a{color:#70d3dd}
+  </style>
+</head>
+<body><main>
+  <header><h1>AEGIS / 研究设施</h1><button id="fullscreen" disabled>全屏试玩</button></header>
+  <div id="frame">
+    <canvas id="unity-canvas" tabindex="0" aria-label="AEGIS 游戏画面"></canvas>
+    <div id="cover"><h2>研究设施 · 浏览器试玩</h2><p id="status">建议使用电脑端 Chrome 或 Edge，配合键盘与鼠标。首次启动需要加载游戏资源，请稍候。</p><button id="start">加载游戏</button><progress id="progress" value="0" max="1" hidden></progress></div>
+  </div>
+  <footer>WASD 移动 · 鼠标观察 · 左键攻击 · 右键闪避 · 1/2/3 变形 · F 交互 · H 教学 · P 暂停<br>
+    点击游戏画面后控制镜头，Esc 释放鼠标；切换页面会暂停游戏。进度保存在当前浏览器中。<br>
+    中文字体：思源黑体 / Source Han Sans · <a href="FONT-LICENSE.txt" target="_blank" rel="noopener">字体许可</a>
+  </footer>
+</main><script>
+  const canvas=document.getElementById('unity-canvas'),cover=document.getElementById('cover'),statusText=document.getElementById('status');
+  const start=document.getElementById('start'),progress=document.getElementById('progress'),fullscreen=document.getElementById('fullscreen');
+  let game;
+  start.addEventListener('click',()=>{
+    start.hidden=true;progress.hidden=false;statusText.textContent='正在加载游戏资源…';
+    const config={
+      dataUrl:'Build/20261214-001840.data.unityweb',frameworkUrl:'Build/20261214-001840.framework.js.unityweb',codeUrl:'Build/20261214-001840.wasm.unityweb',
+      streamingAssetsUrl:'StreamingAssets',companyName:'Aegis',productName:'ProjectAegis',productVersion:'0.1.0',
+      showBanner:(message,type)=>{if(type==='error'){console.error(message);statusText.textContent=message;}}
+    };
+    const loader=document.createElement('script');loader.src='Build/20261214-001840.loader.js';
+    loader.onload=()=>createUnityInstance(canvas,config,value=>{progress.value=value;statusText.textContent='正在加载游戏资源… '+Math.round(value*100)+'%';})
+      .then(instance=>{game=instance;cover.hidden=true;cover.style.display='none';fullscreen.disabled=false;canvas.focus();})
+      .catch(error=>{statusText.textContent='游戏启动失败。请刷新重试，或更换电脑端 Chrome / Edge。\n'+error;console.error(error);});
+    loader.onerror=()=>{statusText.textContent='游戏文件未能加载，请检查网络后刷新页面。';};document.body.appendChild(loader);
+  });
+  fullscreen.addEventListener('click',()=>{if(game)game.SetFullscreen(1);});
+</script></body></html>

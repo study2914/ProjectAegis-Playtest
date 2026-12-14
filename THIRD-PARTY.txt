@@ -1,0 +1,2 @@
+Chinese UI font: Source Han Sans SC Regular, Adobe, SIL Open Font License 1.1. See FONT-LICENSE.txt.
+https://github.com/adobe-fonts/source-han-sans
