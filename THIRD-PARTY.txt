@@ -1,2 +1,20 @@
-Chinese UI font: Source Han Sans SC Regular, Adobe, SIL Open Font License 1.1. See FONT-LICENSE.txt.
+Project Aegis | Third-party assets
+
+Chinese UI font: Source Han Sans SC Regular, Adobe, SIL Open Font License 1.1.
 https://github.com/adobe-fonts/source-han-sans
+See FONT-LICENSE.txt in the web build or Assets/Art/Fonts/LICENSE.txt in the project.
+
+Models and animations: Quaternius and Kenney (CC0).
+https://quaternius.com/
+https://kenney.nl/
+See the accompanying license files in Assets/Art and Assets/ResearchFacilityPrototype.
+
+Surface textures: Poly Haven (CC0).
+https://polyhaven.com/a/concrete_wall_004
+https://polyhaven.com/a/hangar_concrete_floor
+https://polyhaven.com/a/metal_plate_02
+https://polyhaven.com/a/fabric_leather_02
+
+Menu audio: synthesized in-project from J. S. Bach, Prelude in C major,
+BWV 846, measures 1-4, ed. Franz Kroll, Bach-Gesellschaft vol. 14 (1866).
+Public domain score. No third-party recording used.

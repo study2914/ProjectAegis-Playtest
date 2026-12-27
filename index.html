@@ -54,11 +54,11 @@
     start.hidden=true;progress.hidden=false;statusText.textContent='正在加载游戏资源…';
     const config={
       devicePixelRatio:pixelRatio(),
-      dataUrl:'Build/20261215-202336.data.unityweb',frameworkUrl:'Build/20261215-202336.framework.js.unityweb',codeUrl:'Build/20261215-202336.wasm.unityweb',
+      dataUrl:'Build/20261227-185329.data.unityweb',frameworkUrl:'Build/20261227-185329.framework.js.unityweb',codeUrl:'Build/20261227-185329.wasm.unityweb',
       streamingAssetsUrl:'StreamingAssets',companyName:'Aegis',productName:'ProjectAegis',productVersion:'0.1.0',
       showBanner:(message,type)=>{if(type==='error'){console.error(message);statusText.textContent=message;}}
     };
-    const loader=document.createElement('script');loader.src='Build/20261215-202336.loader.js';
+    const loader=document.createElement('script');loader.src='Build/20261227-185329.loader.js';
     loader.onload=()=>createUnityInstance(canvas,config,value=>{progress.value=value;statusText.textContent='正在加载游戏资源… '+Math.round(value*100)+'%';})
       .then(instance=>{game=instance;updateResolution();cover.hidden=true;cover.style.display='none';fullscreen.disabled=false;canvas.focus();})
       .catch(error=>{statusText.textContent='游戏启动失败。请刷新重试，或更换电脑端 Chrome / Edge。\n'+error;console.error(error);});
