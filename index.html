@@ -33,31 +33,48 @@
   for(const type of ['contextmenu','auxclick','selectstart','dragstart','wheel']){
     canvas.addEventListener(type,event=>event.preventDefault(),{capture:true,passive:false});
   }
-  let playing=false;
-  function captureMouse(){
-    if(!playing || document.pointerLockElement || !document.hasFocus() || !canvas.requestPointerLock)return;
+  let playing=false,freePointer=false,attempt=0;
+  function captureMouse(manual){
+    if(!playing || document.pointerLockElement)return;
+    const id=++attempt;
+    // Embedded views can reject Pointer Lock. After one explicit attempt,
+    // keep mouse buttons usable instead of swallowing every subsequent press.
+    function unavailable(){
+      if(manual && id===attempt && playing && !document.pointerLockElement)freePointer=true;
+    }
+    if(!canvas.requestPointerLock){unavailable();return;}
     canvas.focus({preventScroll:true});
     try {
       const request=canvas.requestPointerLock();
-      // A denied or expired gesture leaves the in-game click prompt visible.
-      if(request && request.catch)request.catch(()=>{});
-    } catch {}
+      if(request && request.catch)request.catch(unavailable);
+      if(manual)setTimeout(unavailable,900);
+    } catch {unavailable();}
   }
+  document.addEventListener('pointerlockchange',()=>{
+    if(document.pointerLockElement!==canvas)return;
+    ++attempt;
+    freePointer=false;
+    if(!playing)document.exitPointerLock();
+  });
   canvas.aegisSetPlaying=active=>{
-    if(playing===active)return;
-    playing=active;
-    if(active && navigator.userActivation?.isActive)captureMouse();
-    if(!active && document.pointerLockElement===canvas)document.exitPointerLock();
+    if(playing!==active){
+      ++attempt;
+      playing=active;
+      freePointer=false;
+      if(active && navigator.userActivation?.isActive)captureMouse(false);
+      if(!active && document.pointerLockElement===canvas)document.exitPointerLock();
+    }
+    return freePointer;
   };
   window.addEventListener('mousedown',event=>{
     if(event.target!==canvas)return;
     if(event.button===1 || event.button===2)event.preventDefault();
-    if(!playing || document.pointerLockElement===canvas)return;
+    if(!playing || freePointer || document.pointerLockElement===canvas)return;
     // The first press after an expired gesture only grabs the pointer. Don't
     // send a stray attack, dodge or target change through to the player.
     event.preventDefault();
     event.stopImmediatePropagation();
-    captureMouse();
+    captureMouse(true);
   },true);
   const quality=document.getElementById('quality');
   try {
@@ -85,11 +102,11 @@
     start.hidden=true;progress.hidden=false;statusText.textContent='正在加载游戏资源…';
     const config={
       devicePixelRatio:pixelRatio(),
-      dataUrl:'Build/20261227-193207.data.unityweb',frameworkUrl:'Build/20261227-193207.framework.js.unityweb',codeUrl:'Build/20261227-193207.wasm.unityweb',
+      dataUrl:'Build/20261227-194841.data.unityweb',frameworkUrl:'Build/20261227-194841.framework.js.unityweb',codeUrl:'Build/20261227-194841.wasm.unityweb',
       streamingAssetsUrl:'StreamingAssets',companyName:'Aegis',productName:'ProjectAegis',productVersion:'0.1.0',
       showBanner:(message,type)=>{if(type==='error'){console.error(message);statusText.textContent=message;}}
     };
-    const loader=document.createElement('script');loader.src='Build/20261227-193207.loader.js';
+    const loader=document.createElement('script');loader.src='Build/20261227-194841.loader.js';
     loader.onload=()=>createUnityInstance(canvas,config,value=>{progress.value=value;statusText.textContent='正在加载游戏资源… '+Math.round(value*100)+'%';})
       .then(instance=>{game=instance;updateResolution();cover.hidden=true;cover.style.display='none';fullscreen.disabled=false;canvas.focus();})
       .catch(error=>{statusText.textContent='游戏启动失败。请刷新重试，或更换电脑端 Chrome / Edge。\n'+error;console.error(error);});
