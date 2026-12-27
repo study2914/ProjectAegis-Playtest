@@ -12,28 +12,56 @@
     canvas{width:100%;height:100%;display:block;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}#cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;background:#07131eef}
     #cover p{max-width:600px;line-height:1.8}progress{width:min(400px,90%);height:12px;accent-color:#56c5d4}
     #status{white-space:pre-wrap}footer{line-height:1.9;color:#93aab6;margin-top:14px}a{color:#70d3dd}
+    #fps{min-width:8em;text-align:right;color:#93aab6;font-variant-numeric:tabular-nums}
   </style>
 </head>
 <body><main>
-  <header><h1>AEGIS / 研究设施</h1><label>画质 <select id="quality"><option value="fast">流畅</option><option value="balanced" selected>均衡</option><option value="native">高清</option></select></label><button id="fullscreen" disabled>全屏试玩</button></header>
+  <header><h1>AEGIS / 研究设施</h1><span id="fps" title="游戏帧率与当前渲染比例"></span><label>画质 <select id="quality"><option value="fast">流畅</option><option value="balanced" selected>均衡 · 自动</option><option value="native">高清</option></select></label><button id="fullscreen" disabled>全屏试玩</button></header>
   <div id="frame">
     <canvas id="unity-canvas" tabindex="0" aria-label="AEGIS 游戏画面"></canvas>
     <div id="cover"><h2>研究设施 · 浏览器试玩</h2><p id="status">建议使用电脑端 Chrome 或 Edge，配合键盘与鼠标。首次启动需要加载游戏资源。画面卡顿时，可将上方画质切到「流畅」。</p><button id="start">加载游戏</button><progress id="progress" value="0" max="1" hidden></progress></div>
   </div>
   <footer>WASD 移动 · 移动鼠标转镜 · 左键攻击 · 右键或 X 闪避 · 中键锁定 · 滚轮切换 · 1/2/3 变形 · F 交互 · H 教学<br>
-    进入关卡后直接移动鼠标，无需按住右键。P 暂停，Esc 释放鼠标。若浏览器拦截右键手势，可按 X 闪避。<br>
+    进入关卡后直接移动鼠标，无需按住右键。P 暂停，Esc 释放鼠标。
+    <details><summary>右键拖动时出现划线或翻页？</summary>
+      在 Edge 地址栏输入 <code>edge://settings/mouseGesture</code>，在“禁用这些站点的鼠标手势”里添加
+      <code>https://study2914.github.io/ProjectAegis-Playtest/</code>，再重新打开试玩页。使用手势扩展时，请在扩展中排除此站点。
+    </details>
     中文字体：思源黑体 / Source Han Sans · <a href="FONT-LICENSE.txt" target="_blank" rel="noopener">字体许可</a>
   </footer>
 </main><script>
   const canvas=document.getElementById('unity-canvas'),cover=document.getElementById('cover'),statusText=document.getElementById('status');
   const start=document.getElementById('start'),progress=document.getElementById('progress'),fullscreen=document.getElementById('fullscreen');
   let game;
-  // Unity reads mouse down/up and wheel. Cancel browser defaults, not the
-  // events themselves. Leave the page controls and the rest of the tab alone.
+  // Cancel canvas defaults only. Wheel and middle click still go to Unity.
   for(const type of ['contextmenu','auxclick','selectstart','dragstart','wheel']){
     canvas.addEventListener(type,event=>event.preventDefault(),{capture:true,passive:false});
   }
   let playing=false,freePointer=false,attempt=0;
+  // Capture the press before a drag can develop. Keep mousemove available to
+  // the orbit camera. Chorded clicks can produce only a mousedown.
+  let rightHeld=false,dodgePending=false;
+  function clearRight(){rightHeld=false;dodgePending=false;}
+  canvas.aegisTakeDodge=()=>{
+    const pressed=dodgePending;
+    dodgePending=false;
+    return pressed;
+  };
+  function rightPress(event){
+    if(event.target!==canvas || event.button!==2 || !playing ||
+       (!freePointer && document.pointerLockElement!==canvas))return;
+    if(event.type==='mousedown')event.preventDefault();
+    event.stopImmediatePropagation();
+    if(!rightHeld)dodgePending=true;
+    rightHeld=true;
+  }
+  window.addEventListener('pointerdown',rightPress,true);
+  window.addEventListener('mousedown',rightPress,true);
+  for(const type of ['pointerup','mouseup']){
+    window.addEventListener(type,event=>{if(event.button===2)rightHeld=false;},true);
+  }
+  window.addEventListener('pointercancel',clearRight,true);
+  window.addEventListener('blur',clearRight);
   function captureMouse(manual){
     if(!playing || document.pointerLockElement)return;
     const id=++attempt;
@@ -51,6 +79,7 @@
     } catch {unavailable();}
   }
   document.addEventListener('pointerlockchange',()=>{
+    clearRight();
     if(document.pointerLockElement!==canvas)return;
     ++attempt;
     freePointer=false;
@@ -58,12 +87,15 @@
   });
   canvas.aegisSetPlaying=active=>{
     if(playing!==active){
+      clearRight();
       ++attempt;
       playing=active;
       freePointer=false;
       if(active && navigator.userActivation?.isActive)captureMouse(false);
       if(!active && document.pointerLockElement===canvas)document.exitPointerLock();
+      resetSample();
     }
+    if(active)sampleFrame();
     return freePointer;
   };
   window.addEventListener('mousedown',event=>{
@@ -77,6 +109,39 @@
     captureMouse(true);
   },true);
   const quality=document.getElementById('quality');
+  const counter=document.getElementById('fps');
+  const scales=[1,.85,.70];
+  let tier=0,firstTime=0,lastTime=0,frames=0,slow=0,fast=0;
+  function resetSample(){
+    firstTime=lastTime=frames=slow=fast=0;
+    counter.textContent='';
+  }
+  // Called once per gameplay LateUpdate. Ignore tab suspension, menus and
+  // isolated hitches. Only resize after sustained pressure or ample headroom.
+  function sampleFrame(){
+    const now=performance.now();
+    if(!lastTime || now-lastTime>500 || document.hidden){
+      firstTime=lastTime=now;
+      frames=slow=fast=0;
+      return;
+    }
+    lastTime=now;
+    ++frames;
+    if(now-firstTime<1000)return;
+    const rate=frames*1000/(now-firstTime);
+    firstTime=now;
+    frames=0;
+    if(quality.value==='balanced'){
+      slow=rate<47 ? slow+1 : 0;
+      fast=rate>58 ? fast+1 : 0;
+      if((slow>=2 && tier<scales.length-1) || (fast>=10 && tier>0)){
+        tier+=slow>=2 ? 1 : -1;
+        slow=fast=0;
+        updateResolution();
+      }
+    }
+    counter.textContent=Math.round(rate)+' FPS · '+Math.round(pixelRatio()*100)+'%';
+  }
   try {
     const saved=localStorage.getItem('aegis.web.quality');
     if(['fast','balanced','native'].includes(saved))quality.value=saved;
@@ -84,7 +149,7 @@
   function pixelRatio(){
     const native=window.devicePixelRatio||1;
     if(quality.value==='native')return native;
-    const scale=quality.value==='fast' ? 0.8 : 1;
+    const scale=quality.value==='fast' ? .67 : scales[tier];
     return Math.min(native,scale,1600*scale/Math.max(1,canvas.clientWidth),
       900*scale/Math.max(1,canvas.clientHeight));
   }
@@ -93,6 +158,8 @@
   }
   quality.addEventListener('change',()=>{
     try {localStorage.setItem('aegis.web.quality',quality.value);} catch {}
+    tier=0;
+    resetSample();
     updateResolution();
     if(game)canvas.focus({preventScroll:true});
   });
@@ -102,11 +169,11 @@
     start.hidden=true;progress.hidden=false;statusText.textContent='正在加载游戏资源…';
     const config={
       devicePixelRatio:pixelRatio(),
-      dataUrl:'Build/20261227-194841.data.unityweb',frameworkUrl:'Build/20261227-194841.framework.js.unityweb',codeUrl:'Build/20261227-194841.wasm.unityweb',
+      dataUrl:'Build/20261227-204809.data.unityweb',frameworkUrl:'Build/20261227-204809.framework.js.unityweb',codeUrl:'Build/20261227-204809.wasm.unityweb',
       streamingAssetsUrl:'StreamingAssets',companyName:'Aegis',productName:'ProjectAegis',productVersion:'0.1.0',
       showBanner:(message,type)=>{if(type==='error'){console.error(message);statusText.textContent=message;}}
     };
-    const loader=document.createElement('script');loader.src='Build/20261227-194841.loader.js';
+    const loader=document.createElement('script');loader.src='Build/20261227-204809.loader.js';
     loader.onload=()=>createUnityInstance(canvas,config,value=>{progress.value=value;statusText.textContent='正在加载游戏资源… '+Math.round(value*100)+'%';})
       .then(instance=>{game=instance;updateResolution();cover.hidden=true;cover.style.display='none';fullscreen.disabled=false;canvas.focus();})
       .catch(error=>{statusText.textContent='游戏启动失败。请刷新重试，或更换电脑端 Chrome / Edge。\n'+error;console.error(error);});
