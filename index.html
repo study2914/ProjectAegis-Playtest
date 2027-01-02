@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>AEGIS · 研究设施试玩</title>
+  <title>异相突围 · 研究设施试玩</title>
   <style>
     *{box-sizing:border-box}body{margin:0;background:#07121b;color:#dfe9ec;font:15px system-ui,sans-serif}
     main{max-width:1440px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header label{margin-left:auto}select{color:#dfe9ec;background:#102b38;border:1px solid #547581;border-radius:4px;padding:9px;font:inherit}
@@ -16,9 +16,9 @@
   </style>
 </head>
 <body><main>
-  <header><h1>AEGIS / 研究设施</h1><span id="fps" title="游戏帧率与当前渲染比例"></span><label>画质 <select id="quality"><option value="fast">流畅</option><option value="balanced" selected>均衡 · 自动</option><option value="native">高清</option></select></label><button id="fullscreen" disabled>全屏试玩</button></header>
+  <header><h1>异相突围 / 研究设施</h1><span id="fps" title="游戏帧率与当前渲染比例"></span><label>画质 <select id="quality"><option value="fast">流畅</option><option value="balanced" selected>均衡 · 自动</option><option value="native">高清</option></select></label><button id="fullscreen" disabled>全屏试玩</button></header>
   <div id="frame">
-    <canvas id="unity-canvas" tabindex="0" aria-label="AEGIS 游戏画面"></canvas>
+    <canvas id="unity-canvas" tabindex="0" aria-label="异相突围 游戏画面"></canvas>
     <div id="cover"><h2>研究设施 · 浏览器试玩</h2><p id="status">建议使用电脑端 Chrome 或 Edge，配合键盘与鼠标。首次启动需要加载游戏资源。画面卡顿时，可将上方画质切到「流畅」。</p><button id="start">加载游戏</button><progress id="progress" value="0" max="1" hidden></progress></div>
   </div>
   <footer>WASD 移动 · 移动鼠标转镜 · 左键攻击 · 右键或 X 闪避 · 中键锁定 · 滚轮切换 · 1/2/3 变形 · F 交互 · H 教学<br>
@@ -169,11 +169,11 @@
     start.hidden=true;progress.hidden=false;statusText.textContent='正在加载游戏资源…';
     const config={
       devicePixelRatio:pixelRatio(),
-      dataUrl:'Build/20261227-204809.data.unityweb',frameworkUrl:'Build/20261227-204809.framework.js.unityweb',codeUrl:'Build/20261227-204809.wasm.unityweb',
+      dataUrl:'Build/20261230-123316.data.unityweb',frameworkUrl:'Build/20261230-123316.framework.js.unityweb',codeUrl:'Build/20261230-123316.wasm.unityweb',
       streamingAssetsUrl:'StreamingAssets',companyName:'Aegis',productName:'ProjectAegis',productVersion:'0.1.0',
       showBanner:(message,type)=>{if(type==='error'){console.error(message);statusText.textContent=message;}}
     };
-    const loader=document.createElement('script');loader.src='Build/20261227-204809.loader.js';
+    const loader=document.createElement('script');loader.src='Build/20261230-123316.loader.js';
     loader.onload=()=>createUnityInstance(canvas,config,value=>{progress.value=value;statusText.textContent='正在加载游戏资源… '+Math.round(value*100)+'%';})
       .then(instance=>{game=instance;updateResolution();cover.hidden=true;cover.style.display='none';fullscreen.disabled=false;canvas.focus();})
       .catch(error=>{statusText.textContent='游戏启动失败。请刷新重试，或更换电脑端 Chrome / Edge。\n'+error;console.error(error);});
